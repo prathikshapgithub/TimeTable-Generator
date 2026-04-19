@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>College Timetable</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <h1>College Timetable System</h1>
+    <label for="class-select">Select Class:</label>
+    <select id="class-select">
+        <option value="">-- Choose a class --</option>
+    </select>
+    <div id="timetable-container">
+        <!-- Timetable table will be inserted here -->
+    </div>
+
+    <script>
+        const classSelect = document.getElementById('class-select');
+        const timetableContainer = document.getElementById('timetable-container');
+
+        // Load classes on page load
+        fetch('/api/classes')
+            .then(response => response.json())
+            .then(classes => {
+                classes.forEach(cls => {
+                    const option = document.createElement('option');
+                    option.value = cls.id;
+                    option.textContent = cls.name;
+                    classSelect.appendChild(option);
+                });
+            });
+
+        // Load timetable when class is selected
+        classSelect.addEventListener('change', () => {
+            const classId = classSelect.value;
+            if (!classId) {
+                timetableContainer.innerHTML = '';
+                return;
+            }
+
+            fetch(`/api/timetable/${classId}`)
+                .then(response => response.json())
+                .then(data => {
+                    const days = Object.keys(data);
+                    if (days.length === 0) {
+                        timetableContainer.innerHTML = '<p>No timetable data available.</p>';
+                        return;
+                    }
+
+                    const slots = Object.keys(data[days[0]]);
+                    let table = '<table><thead><tr><th>Day</th>';
+                    slots.forEach(slot => {
+                        table += `<th>${slot}</th>`;
+                    });
+                    table += '</tr></thead><tbody>';
+
+                    days.forEach(day => {
+                        table += `<tr><td>${day}</td>`;
+                        slots.forEach(slot => {
+                            const content = data[day][slot] || '';
+                            const isBreak = content === 'BREAK';
+                            table += `<td${isBreak ? ' class="break"' : ''}>${content}</td>`;
+                        });
+                        table += '</tr>';
+                    });
+                    table += '</tbody></table>';
+                    timetableContainer.innerHTML = table;
+                });
+        });
+    </script>
+</body>
+</html>
